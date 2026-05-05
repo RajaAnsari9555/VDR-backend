@@ -1,0 +1,134 @@
+version: "3.8"
+
+services:
+  # ==========================================================================
+  # Django Application
+  # ==========================================================================
+  django:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: vdr_django
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - .:/app
+      - static_volume:/app/staticfiles
+      - media_volume:/app/media
+      - logs_volume:/app/logs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    command: >
+      bash -c "
+        python manage.py migrate --noinput &&
+        python manage.py collectstatic --noinput &&
+        gunicorn vdr_backend.wsgi:application --bind 0.0.0.0:8000 --workers 4 --threads 2 --timeout 120
+      "
+
+  # ==========================================================================
+  # Celery Worker
+  # ==========================================================================
+  celery_worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: vdr_celery_worker
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - .:/app
+    depends_on:
+      - django
+      - redis
+    command: celery -A vdr_backend worker -l info --concurrency=4
+
+  # ==========================================================================
+  # Celery Beat (Scheduler)
+  # ==========================================================================
+  celery_beat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: vdr_celery_beat
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - .:/app
+    depends_on:
+      - django
+      - redis
+    command: celery -A vdr_backend beat -l info --scheduler django_celery_beat.schedulers:DatabaseScheduler
+
+  # ==========================================================================
+  # PostgreSQL 15
+  # ==========================================================================
+  postgres:
+    image: postgres:15-alpine
+    container_name: vdr_postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: vdr_db
+      POSTGRES_USER: vdr_user
+      POSTGRES_PASSWORD: vdr_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init_postgres.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vdr_user -d vdr_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ==========================================================================
+  # Redis 7
+  # ==========================================================================
+  redis:
+    image: redis:7-alpine
+    container_name: vdr_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ==========================================================================
+  # MinIO (S3-compatible storage)
+  # ==========================================================================
+  minio:
+    image: minio/minio:latest
+    container_name: vdr_minio
+    restart: unless-stopped
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:
+  static_volume:
+  media_volume:
+  logs_volume:

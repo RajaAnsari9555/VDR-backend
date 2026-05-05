@@ -1,0 +1,239 @@
+{
+  "info": {
+    "name": "VDR Backend API",
+    "description": "Virtual Data Room Backend API Collection",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "base_url", "value": "http://localhost:8000/api/v1"},
+    {"key": "access_token", "value": ""},
+    {"key": "refresh_token", "value": ""}
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "url": "{{base_url}}/auth/register/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"user@example.com\", \"first_name\": \"John\", \"last_name\": \"Doe\", \"password\": \"Test@1234\", \"password_confirm\": \"Test@1234\"}"
+            }
+          }
+        },
+        {
+          "name": "Login",
+          "event": [{"listen": "test", "script": {"exec": ["var jsonData = pm.response.json();", "if (jsonData.access) {", "    pm.environment.set('access_token', jsonData.access);", "    pm.environment.set('refresh_token', jsonData.refresh);", "}"]}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "url": "{{base_url}}/auth/login/",
+            "body": {"mode": "raw", "raw": "{\"email\": \"admin@vdr.com\", \"password\": \"Admin@1234\"}"}
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/logout/",
+            "body": {"mode": "raw", "raw": "{\"refresh\": \"{{refresh_token}}\"}"}
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/token/refresh/",
+            "body": {"mode": "raw", "raw": "{\"refresh\": \"{{refresh_token}}\"}"}
+          }
+        },
+        {
+          "name": "Verify Email",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/verify-email/",
+            "body": {"mode": "raw", "raw": "{\"email\": \"user@example.com\", \"otp\": \"123456\", \"purpose\": \"email_verify\"}"}
+          }
+        },
+        {
+          "name": "Resend OTP",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/resend-otp/",
+            "body": {"mode": "raw", "raw": "{\"email\": \"user@example.com\", \"purpose\": \"email_verify\"}"}
+          }
+        },
+        {
+          "name": "Toggle 2FA",
+          "request": {"method": "POST", "url": "{{base_url}}/auth/toggle-2fa/"}
+        },
+        {
+          "name": "Verify 2FA",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/verify-2fa/",
+            "body": {"mode": "raw", "raw": "{\"email\": \"user@example.com\", \"otp\": \"123456\", \"purpose\": \"login\"}"}
+          }
+        },
+        {
+          "name": "Get Profile",
+          "request": {"method": "GET", "url": "{{base_url}}/auth/profile/"}
+        },
+        {
+          "name": "Update Profile",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/auth/profile/",
+            "body": {"mode": "raw", "raw": "{\"first_name\": \"Updated\", \"last_name\": \"Name\"}"}
+          }
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/change-password/",
+            "body": {"mode": "raw", "raw": "{\"old_password\": \"Test@1234\", \"new_password\": \"NewTest@5678\", \"new_password_confirm\": \"NewTest@5678\"}"}
+          }
+        },
+        {
+          "name": "Password Reset Request",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/password-reset/",
+            "body": {"mode": "raw", "raw": "{\"email\": \"user@example.com\"}"}
+          }
+        },
+        {
+          "name": "Password Reset Confirm",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/password-reset/confirm/",
+            "body": {"mode": "raw", "raw": "{\"email\": \"user@example.com\", \"otp\": \"123456\", \"new_password\": \"NewPass@1234\", \"new_password_confirm\": \"NewPass@1234\"}"}
+          }
+        },
+        {
+          "name": "List Users",
+          "request": {"method": "GET", "url": "{{base_url}}/auth/users/"}
+        },
+        {
+          "name": "Invite User",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/users/invite/",
+            "body": {"mode": "raw", "raw": "{\"email\": \"newuser@example.com\", \"first_name\": \"New\", \"last_name\": \"User\", \"role\": \"viewer\"}"}
+          }
+        }
+      ]
+    },
+    {
+      "name": "Organizations",
+      "item": [
+        {"name": "List Organizations", "request": {"method": "GET", "url": "{{base_url}}/organizations/"}},
+        {
+          "name": "Create Organization",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/organizations/",
+            "body": {"mode": "raw", "raw": "{\"name\": \"New Org\", \"slug\": \"new-org\", \"description\": \"A new organization\"}"}
+          }
+        },
+        {"name": "Get Organization", "request": {"method": "GET", "url": "{{base_url}}/organizations/{{org_id}}/"}},
+        {"name": "Get Storage Info", "request": {"method": "GET", "url": "{{base_url}}/organizations/{{org_id}}/storage/"}}
+      ]
+    },
+    {
+      "name": "Filesystem",
+      "item": [
+        {"name": "List Root Folders", "request": {"method": "GET", "url": "{{base_url}}/filesystem/folders/"}},
+        {
+          "name": "Create Folder",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/filesystem/folders/",
+            "body": {"mode": "raw", "raw": "{\"name\": \"Documents\", \"description\": \"Main documents folder\"}"}
+          }
+        },
+        {"name": "Folder Tree", "request": {"method": "GET", "url": "{{base_url}}/filesystem/folders/tree/"}},
+        {"name": "Folder Contents", "request": {"method": "GET", "url": "{{base_url}}/filesystem/folders/{{folder_id}}/contents/"}},
+        {
+          "name": "Upload File",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/filesystem/files/upload/",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {"key": "file", "type": "file", "src": ""},
+                {"key": "folder_id", "value": "{{folder_id}}", "type": "text"},
+                {"key": "description", "value": "Test file", "type": "text"}
+              ]
+            }
+          }
+        },
+        {"name": "Get File", "request": {"method": "GET", "url": "{{base_url}}/filesystem/files/{{file_id}}/"}},
+        {"name": "Download File", "request": {"method": "GET", "url": "{{base_url}}/filesystem/files/{{file_id}}/download/"}},
+        {"name": "File Versions", "request": {"method": "GET", "url": "{{base_url}}/filesystem/files/{{file_id}}/versions/"}},
+        {"name": "Search Files", "request": {"method": "GET", "url": "{{base_url}}/filesystem/files/search/?q=document"}},
+        {"name": "Trash", "request": {"method": "GET", "url": "{{base_url}}/filesystem/files/trash/"}},
+        {"name": "Restore File", "request": {"method": "POST", "url": "{{base_url}}/filesystem/files/{{file_id}}/restore/"}}
+      ]
+    },
+    {
+      "name": "Permissions",
+      "item": [
+        {"name": "List Permission Groups", "request": {"method": "GET", "url": "{{base_url}}/permissions/groups/"}},
+        {
+          "name": "Create Permission Group",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/permissions/groups/",
+            "body": {"mode": "raw", "raw": "{\"name\": \"Editors\", \"can_view\": true, \"can_upload\": true, \"can_download\": true, \"can_edit\": true, \"can_delete\": false}"}
+          }
+        },
+        {
+          "name": "Add Members to Group",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/permissions/groups/{{group_id}}/members/",
+            "body": {"mode": "raw", "raw": "{\"user_ids\": [\"{{user_id}}\"]}"}
+          }
+        },
+        {
+          "name": "Assign Folder Permission",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/permissions/folders/",
+            "body": {"mode": "raw", "raw": "{\"folder\": \"{{folder_id}}\", \"permission_group\": \"{{group_id}}\", \"inherit\": true}"}
+          }
+        },
+        {"name": "Check Folder Permission", "request": {"method": "GET", "url": "{{base_url}}/permissions/check/folder/{{folder_id}}/"}},
+        {"name": "Check File Permission", "request": {"method": "GET", "url": "{{base_url}}/permissions/check/file/{{file_id}}/"}}
+      ]
+    },
+    {
+      "name": "Audit",
+      "item": [
+        {"name": "List Audit Logs", "request": {"method": "GET", "url": "{{base_url}}/audit/logs/"}},
+        {"name": "Get Audit Log", "request": {"method": "GET", "url": "{{base_url}}/audit/logs/{{log_id}}/"}},
+        {"name": "User Audit Logs", "request": {"method": "GET", "url": "{{base_url}}/audit/logs/user/{{user_id}}/"}}
+      ]
+    },
+    {
+      "name": "Notifications",
+      "item": [
+        {"name": "List Notifications", "request": {"method": "GET", "url": "{{base_url}}/notifications/"}},
+        {"name": "Unread Count", "request": {"method": "GET", "url": "{{base_url}}/notifications/unread-count/"}},
+        {"name": "Mark as Read", "request": {"method": "POST", "url": "{{base_url}}/notifications/{{notification_id}}/read/"}},
+        {"name": "Mark All Read", "request": {"method": "POST", "url": "{{base_url}}/notifications/read-all/"}}
+      ]
+    }
+  ]
+}
